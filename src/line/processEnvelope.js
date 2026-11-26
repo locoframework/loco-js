@@ -12,10 +12,11 @@ export default (data, line) => {
     console.log(`uuid: ${uuid}`);
     line.wire.uuid = uuid;
   }
-  if (data.payload === undefined) return;
-  if (typeof synced_at === "string") {
+  // a ping carries the sync point too, so an idle client keeps it fresh
+  if (typeof synced_at === "string" && !line.wire.catchingUp) {
     line.wire.syncedAt = synced_at;
   }
+  if (data.payload === undefined) return;
   processNotification(data, {
     log: line.wire.log,
     notificationCenter: line.notificationCenter,

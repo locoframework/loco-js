@@ -126,8 +126,9 @@ describe("#replaySince", () => {
     expect(received).toEqual([]);
   });
 
-  it("takes the sync point from the server", () => {
+  it("takes the sync point from the server once caught up", () => {
     const loco = locoWith([]);
+    loco.getWire().catchingUp = false; // the first fetch came back short
     const message = notification("created", "2026-09-10T15:00:00.000000Z", 5);
     message.loco.synced_at = "2026-09-10T14:59:55.000000Z";
     loco.getLine().received(message);

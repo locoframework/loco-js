@@ -370,6 +370,17 @@ emit(@article, :created, for: current_user)
 
 If you are interested in receiving _"system"_ notifications about the WebSocket connection lifecycle: `connected` / `disconnected` / `rejected`, look at the `loco` property of a notification.
 
+`{ loco: "gap" }` means the client was offline longer than loco-rails keeps notifications (`c.notifications_retention`).
+Some may have been deleted before it fetched them.
+It arrives once the client has caught up.
+Reload what the page shows from the server:
+
+```javascript
+notificationCenter: (notification) => {
+  if (notification.loco === "gap") location.reload();
+},
+```
+
 ## Wire 🚠
 
 An instance of this class works internally and is responsible for fetching notifications. You can fetch this instance using `getWire` function.
@@ -428,7 +439,12 @@ $ npm run test
 * [fix] `getLine` returns the working instance of the Line class
 * [feature] ability to specify custom `wsClient` instead of consumer (`cable`) during initialization
 * [feature] models can be specified as an array (e.g. `models: [Admin, Coupon]`) in addition to an object
-* TODO: disconnection removed
+* **Breaking:** `disconnectedForTooLong` and `allowedDisconnectionTime` removed — they timed failed polls, not lost notifications.
+  Handle `{ loco: "gap" }` in `notificationCenter` instead.
+  loco-rails sends it when the client was offline longer than `c.notifications_retention`
+* a ping moves the sync point too, so an idle client isn't mistaken for one offline
+* until a fetch comes back short, neither a ping nor a WebSocket notification moves the sync point, and polling keeps retrying.
+  A failed catch-up after reconnecting no longer skips what it missed
 * a record subject's id is merged into the handler's `payload` on the client (`obj_id` → `payload.id`); loco-rails no longer sends it twice
 * a WebSocket notification moves the sync point to the server's `loco.synced_at`, which already trails the real moment by loco-rails' fetch overlap
 * `replaySince` compares `loco.synced_at` with the snapshot's `data-as-of`; loco-rails shifts both by the same overlap, so the client does no time arithmetic
