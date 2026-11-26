@@ -36,6 +36,7 @@ class Wire {
   }
 
   connect() {
+    this.disconnect();
     this.check();
     this.pollingInterval = setInterval(() => {
       if (this.line?.isConnected && !this.catchingUp) {

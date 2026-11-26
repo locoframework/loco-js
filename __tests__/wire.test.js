@@ -109,3 +109,15 @@ describe("catching up", () => {
     expect(wire.syncedAt).toEqual("2026-11-26T11:00:00.000000Z");
   });
 });
+
+describe("#connect", () => {
+  it("doesn't leave an earlier polling timer running", () => {
+    jest.useFakeTimers();
+    const wire = new Wire({}, () => {}, {});
+    wire.connect();
+    wire.connect();
+    wire.disconnect();
+    expect(jest.getTimerCount()).toEqual(0);
+    jest.useRealTimers();
+  });
+});

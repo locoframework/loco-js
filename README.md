@@ -381,6 +381,20 @@ notificationCenter: (notification) => {
 },
 ```
 
+### Reconnecting
+
+You can drop and re-establish the WebSocket connection programmatically, e.g. on sign-out / sign-in:
+
+```javascript
+import loco from "initializers/loco.js";
+
+const line = loco.getLine();
+
+line.disconnect(); // closes the WebSocket, Wire falls back to AJAX polling
+line.disconnect({ all: true }); // closes the WebSocket without falling back to polling
+line.connect(); // re-opens the WebSocket, Wire stops polling once it's up
+```
+
 ## Wire 🚠
 
 An instance of this class works internally and is responsible for fetching notifications. You can fetch this instance using `getWire` function.
@@ -394,9 +408,9 @@ Useful accessors and methods:
 * `wire.token = token` - when a token is set, it is automatically appended to the requests that fetch notifications. So it allows you to fetch notifications assigned to a given token. It is useful when you want to send a notification, on the back-end, to a user that is not authenticated in the system _(e.g., you want to notify a user that has confirmed his email address successfully via clicking on a link and is now able to sign in)_
 
 ```javascript
-import { getWire } from "loco-js";
+import loco from "initializers/loco.js";
 
-const wire = getWire();
+const wire = loco.getWire();
 
 wire.token = "foobarbaz";
 ```
@@ -450,6 +464,8 @@ $ npm run test
 * `replaySince` compares `loco.synced_at` with the snapshot's `data-as-of`; loco-rails shifts both by the same overlap, so the client does no time arithmetic
 * the idempotency-key memory grows from 100 to 1000 to absorb the repeats the overlap re-sends
 * one wire format for every notification, over WebSocket and polling: `{ loco: { idempotency_key, synced_at }, type, payload, obj_class, obj_id }`; the polling response is `{ notifications, synced_at }`; `notificationCenter` always receives `{ type, payload }` — loco-rails requires every message to be named (requires loco-rails >= 7.0)
+* [fix] `getLine().connect()` after `disconnect()` reuses the Action Cable subscription instead of adding another, which delivered every message once per reconnect
+* [fix] `getWire().connect()` stops the polling timer it replaces
 
 ### 6.0  _(2022-02-03)_
 

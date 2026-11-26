@@ -5,6 +5,9 @@ class Cable {
   }
 
   connect(line) {
+    // the consumer keeps its subscriptions across disconnects and resubscribes
+    // them on open — creating another would deliver every message twice
+    if (this.subscription) return this.consumer.connect();
     this.subscription = this.consumer.subscriptions.create(
       { channel: "Loco::NotificationCenterChannel" },
       {

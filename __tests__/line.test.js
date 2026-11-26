@@ -1,3 +1,5 @@
+import { jest } from "@jest/globals";
+import Cable from "line/cable";
 import { init } from "index";
 
 class WsClient {
@@ -32,5 +34,21 @@ describe("#send", () => {
     const line = getLine();
     line.disconnected();
     expect(line.send({ type: "test" })).toEqual(false);
+  });
+});
+
+describe("Cable#connect", () => {
+  it("reuses the subscription when reconnecting", () => {
+    const consumer = {
+      connect: jest.fn(),
+      disconnect: jest.fn(),
+      subscriptions: { create: jest.fn(() => ({})) },
+    };
+    const cable = new Cable(consumer);
+    cable.connect({});
+    cable.disconnect();
+    cable.connect({});
+    expect(consumer.subscriptions.create).toHaveBeenCalledTimes(1);
+    expect(consumer.connect).toHaveBeenCalledTimes(1);
   });
 });
