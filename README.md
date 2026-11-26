@@ -60,6 +60,14 @@ Loco-JS is an ES module. To use it with a `<script>` tag, without a module bundl
 </script>
 ```
 
+The bundle has no imports, so it also loads straight from a CDN, with no build step:
+
+```html
+<script type="module">
+  import { init } from "https://cdn.jsdelivr.net/npm/loco-js@7/dist/loco.mjs";
+</script>
+```
+
 # 🎬 Initialization
 
 ```javascript
