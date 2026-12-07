@@ -403,6 +403,38 @@ line.disconnect({ all: true }); // closes the WebSocket without falling back to 
 line.connect(); // re-opens the WebSocket, Wire stops polling once it's up
 ```
 
+### Replaying after a snapshot
+
+A page rendered by the server is only correct as of the moment it was rendered.
+When a client-side store loads records from it (hydration), it replaces what the store held, so a notification handled while the page was on its way is lost.
+`replaySince(asOf)` sends those notifications to `notificationCenter` again.
+
+loco-rails' `loco_model_records` helper renders the snapshot with its `data-as-of`:
+
+```html
+<script type="application/json" data-model="Article" data-as-of="2026-09-14T04:20:50.577026Z">[{"id":1,"title":"Hello"}]</script>
+```
+
+With [Simplicit](https://github.com/artofcodelabs/simplicit), call it from `onHydrate`, which runs after the records are loaded:
+
+```javascript
+import { start } from "simplicit";
+import loco from "initializers/loco.js";
+
+start({
+  models: [Article],
+  onHydrate: (asOf) => loco.replaySince(asOf),
+});
+```
+
+* `asOf` is the snapshot's `data-as-of`. loco-rails stamps it on the same clock as `loco.synced_at`, shifted by the same overlap, so pass it as-is
+* every notification handled at or after `asOf` is re-delivered. The check is inclusive, so one the snapshot already had may come again
+* ⚠️ handlers must be safe to run twice: assign the absolute values the server sent (`commentsCount: payload.comments_count`), never add to the current one (`commentsCount + 1`)
+* only notifications about a record (with `obj_class`, e.g. `"Article updated"`) are replayed. A message without a record, like a chat message or a ping, is not state, and sending it again would show it twice
+* replayed notifications go to `notificationCenter` only, not to `subscribe` callbacks
+* each `Loco` instance keeps its own last 1000 notifications. Older ones can't be replayed
+* it returns the number of notifications replayed, or `0` when notifications are disabled or `asOf` can't be parsed
+
 ## Wire 🚠
 
 An instance of this class works internally and is responsible for fetching notifications. You can fetch this instance using `getWire` function.
@@ -469,6 +501,7 @@ $ npm run test
   A failed catch-up after reconnecting no longer skips what it missed
 * a record subject's id is merged into the handler's `payload` on the client (`obj_id` → `payload.id`); loco-rails no longer sends it twice
 * a WebSocket notification moves the sync point to the server's `loco.synced_at`, which already trails the real moment by loco-rails' fetch overlap
+* [feature] `loco.replaySince(asOf)` sends record notifications again after a server-rendered snapshot replaced them (see _Replaying after a snapshot_)
 * `replaySince` compares `loco.synced_at` with the snapshot's `data-as-of`; loco-rails shifts both by the same overlap, so the client does no time arithmetic
 * the idempotency-key memory grows from 100 to 1000 to absorb the repeats the overlap re-sends
 * one wire format for every notification, over WebSocket and polling: `{ loco: { idempotency_key, synced_at }, type, payload, obj_class, obj_id }`; the polling response is `{ notifications, synced_at }`; `notificationCenter` always receives `{ type, payload }` — loco-rails requires every message to be named (requires loco-rails >= 7.0)
