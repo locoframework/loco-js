@@ -1,12 +1,26 @@
 import { jest } from "@jest/globals";
 import Loco from "loco";
-import { Models as ModelLayer } from "loco-js-model";
 import { Models } from "models";
 import { subscribe } from "index";
 import processNotification from "wire/processNotification";
 
-class Article extends ModelLayer.Base {
+// all loco-js needs from a model
+class Article {
   static identity = "Article";
+  static getIdentity() {
+    return this.identity;
+  }
+  static getRemoteName() {
+    return this.identity;
+  }
+
+  constructor({ id }) {
+    this.id = id;
+  }
+
+  getIdentity() {
+    return this.constructor.getIdentity();
+  }
 }
 
 Models.Article = Article;

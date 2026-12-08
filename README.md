@@ -174,7 +174,16 @@ A brief explanation of each element:
 
 # 📡 Models
 
-The model layer has been extracted to a separate [repository](https://github.com/locoframework/loco-js-model), and it can be used standalone as well. 🎁[**This repository**](https://github.com/artofcodelabs/front-end-boilerplate)🎁 may be a good starting point if you want to look at how to integrate [React](https://reactjs.org), [Redux](https://redux.js.org), and **Loco-JS-Model**.
+The model layer has been extracted to a separate [repository](https://github.com/locoframework/loco-js-model), and it can be used standalone as well.
+
+Loco-JS doesn't depend on Loco-JS-Model. Any class can be passed to `init({ models })` if it has:
+
+* `static identity` - the model's name, e.g. `"Coupon"`; it names the model when `models` is an array
+* `static getIdentity()` - returns it
+* `static getRemoteName()` - the name of the model on the server side, e.g. `"Coupon::Unit"`; this is how a notification finds its model
+* nested models as static properties, e.g. `Coupon.Unit = Unit`
+
+Records passed to `subscribe({ to })` need `getIdentity()` and an `id`. `loco.setAuthorizationHeader(val)` sets `authorizationHeader` on every model. Loco-JS-Model's `Models.Base` covers all of it. 🎁[**This repository**](https://github.com/artofcodelabs/front-end-boilerplate)🎁 may be a good starting point if you want to look at how to integrate [React](https://reactjs.org), [Redux](https://redux.js.org), and **Loco-JS-Model**.
 
 ## Nesting models 🏺
 
@@ -287,7 +296,7 @@ The example above shows subscribing to all instances of the given class by passi
 
 A function that receives notifications (`receivedMessage` in this case) gets the first argument in the form of `"${model class name} ${notification name}"` if you subscribe to the whole class of objects. This function receives the first argument in the form of only the `"${notification name}"` if you subscribe to a model instance.
 
-From the internal point of view, the `subscribe` function cares about an instance class name and its **ID**. So it does not have to be a "real" model instance, you can pass a shallow object like `subscribe({ to: new User({ id: data.id }), with: receivedMessage })` if you want to subscribe to the instance of User with a given ID.
+From the internal point of view, the `subscribe` function cares only about an instance's `getIdentity()` and its **ID**. So it does not have to be a "real" model instance, you can pass a shallow object like `subscribe({ to: new User({ id: data.id }), with: receivedMessage })` if you want to subscribe to the instance of User with a given ID.
 
 All notifications are also sent to the `notificationCenter` (see *Receiving messages* section).
 
@@ -481,6 +490,8 @@ To see how to receive messages on the back-end, look at the [Loco-Rails document
 ```bash
 $ npm run test
 ```
+
+The tests don't need Loco-JS-Model. The playground (`npm start`) does: it loads the build of a Loco-JS-Model checkout next to this one (`../loco-js-model`, after `npm run build` there).
 
 # 📈 Changelog
 
