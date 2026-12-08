@@ -2,14 +2,18 @@ import { init } from "index";
 import getModelForRemoteName from "getModelForRemoteName";
 
 class Article {
-  static identity = "Article";
+  static getIdentity() {
+    return "Article";
+  }
   static getRemoteName() {
     return "Article";
   }
 }
 
 class Comment {
-  static identity = "Article.Comment";
+  static getIdentity() {
+    return "Article.Comment";
+  }
   static getRemoteName() {
     return "Article::Comment";
   }

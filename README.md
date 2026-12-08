@@ -176,12 +176,29 @@ A brief explanation of each element:
 
 Loco-JS works with any model layer whose classes implement the following, like [Loco-JS-Model](https://github.com/locoframework/loco-js-model)'s `Models.Base` does. Pass those classes to `init({ models })`:
 
-* `static identity` - the model's name, e.g. `"Coupon"`; it names the model when `models` is an array
-* `static getIdentity()` - returns it
+* `static getIdentity()` - the model's name, e.g. `"Coupon"` or `"Coupon.Unit"`
 * `static getRemoteName()` - the name of the model on the server side, e.g. `"Coupon::Unit"`; this is how a notification finds its model
 * nested models as static properties, e.g. `Coupon.Unit = Unit`
 
 Records passed to `subscribe({ to })` need `getIdentity()` and an `id`. `loco.setAuthorizationHeader(val)` sets `authorizationHeader` on every model.
+
+If your model layer names these differently, adapt it in a base class of your models:
+
+```javascript
+class LocoModel extends TheirBase {
+  static getIdentity() {
+    return this.modelName;
+  }
+
+  static getRemoteName() {
+    return this.serverName;
+  }
+
+  getIdentity() {
+    return this.constructor.getIdentity();
+  }
+}
+```
 
 ## Nesting models 🏺
 

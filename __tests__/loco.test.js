@@ -19,8 +19,9 @@ afterEach(() => {
 });
 
 class Article {
-  static identity = "Article";
-  static foo = "bar";
+  static getIdentity() {
+    return "Article";
+  }
 }
 
 const loco = init({

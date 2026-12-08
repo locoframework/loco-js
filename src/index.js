@@ -4,7 +4,7 @@ import { subscribe } from "./subscriptions.js";
 
 const init = (opts) => {
   const models = Array.isArray(opts.models)
-    ? Object.fromEntries(opts.models.map((m) => [m.identity, m]))
+    ? Object.fromEntries(opts.models.map((m) => [m.getIdentity(), m]))
     : (opts.models ?? {});
   Object.assign(Models, models);
   const loco = new Loco(models);
