@@ -174,16 +174,14 @@ A brief explanation of each element:
 
 # 📡 Models
 
-The model layer has been extracted to a separate [repository](https://github.com/locoframework/loco-js-model), and it can be used standalone as well.
-
-Loco-JS doesn't depend on Loco-JS-Model. Any class can be passed to `init({ models })` if it has:
+Loco-JS works with any model layer whose classes implement the following, like [Loco-JS-Model](https://github.com/locoframework/loco-js-model)'s `Models.Base` does. Pass those classes to `init({ models })`:
 
 * `static identity` - the model's name, e.g. `"Coupon"`; it names the model when `models` is an array
 * `static getIdentity()` - returns it
 * `static getRemoteName()` - the name of the model on the server side, e.g. `"Coupon::Unit"`; this is how a notification finds its model
 * nested models as static properties, e.g. `Coupon.Unit = Unit`
 
-Records passed to `subscribe({ to })` need `getIdentity()` and an `id`. `loco.setAuthorizationHeader(val)` sets `authorizationHeader` on every model. Loco-JS-Model's `Models.Base` covers all of it. 🎁[**This repository**](https://github.com/artofcodelabs/front-end-boilerplate)🎁 may be a good starting point if you want to look at how to integrate [React](https://reactjs.org), [Redux](https://redux.js.org), and **Loco-JS-Model**.
+Records passed to `subscribe({ to })` need `getIdentity()` and an `id`. `loco.setAuthorizationHeader(val)` sets `authorizationHeader` on every model.
 
 ## Nesting models 🏺
 
