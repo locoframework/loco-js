@@ -1,20 +1,6 @@
-import { IdentityMap } from "../deps.js";
+import { forClass, forRecord } from "../subscriptions.js";
 import receivedAlready from "../line/idempotencyKeys.js";
 import getModelForRemoteName from "../getModelForRemoteName.js";
-
-const emitMessageToMembers = (id, name, payload, identity) => {
-  for (const connObj of IdentityMap.findConnected(identity, id)) {
-    connObj(name, payload);
-  }
-};
-
-const emitMessageToCollection = (name, payload, identity) => {
-  for (const obj of IdentityMap.imap[identity]["collection"].filter(
-    (element) => element !== null,
-  )) {
-    obj(`${identity} ${name}`, payload);
-  }
-};
 
 // Passing `syncedAt` marks this notification as record-scoped, and so
 // replayable after a snapshot replaces the collection it wrote to. The tail it
@@ -33,7 +19,7 @@ const sendToNotificationCenter = ({
   if (syncedAt != null) handled?.record(syncedAt, deliver);
 };
 
-const supportLocoJsModel = ({
+const deliverForModel = ({
   model,
   id,
   name,
@@ -52,12 +38,8 @@ const supportLocoJsModel = ({
     handled,
     syncedAt,
   });
-  if (IdentityMap.imap[identity] === undefined) return false;
-  if (IdentityMap.imap[identity][id] !== undefined)
-    emitMessageToMembers(id, name, payload, identity);
-  if (IdentityMap.imap[identity]["collection"] === undefined) return false;
-  if (IdentityMap.imap[identity]["collection"].length === 0) return false;
-  emitMessageToCollection(name, payload, identity);
+  for (const fn of forRecord(identity, id)) fn(name, payload);
+  for (const fn of forClass(identity)) fn(`${identity} ${name}`, payload);
 };
 
 export default (
@@ -103,7 +85,7 @@ export default (
     return false;
   }
 
-  supportLocoJsModel({
+  deliverForModel({
     model,
     id,
     name,

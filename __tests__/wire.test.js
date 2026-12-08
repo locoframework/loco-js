@@ -3,14 +3,6 @@ import Loco from "loco";
 import mockXHR from "../__mock__/xhr.js";
 import processEnvelope from "line/processEnvelope";
 import Wire from "wire";
-import { Models } from "loco-js-model";
-
-class Article extends Models.Base {
-  static identity = "Article";
-}
-
-Models.Article = Article;
-
 test("setting token correctly", () => {
   const wire = new Wire({});
   wire.token = "123qweasdzxc";

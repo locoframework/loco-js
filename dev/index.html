@@ -24,8 +24,8 @@
     </script>
 
     <script type="module">
-      import { init, connectWithModel, subscribe } from "loco-js";
-      import { Models, connector } from "loco-js-model";
+      import { init, subscribe } from "loco-js";
+      import { Models } from "loco-js-model";
 
       class Article extends Models.Base {
         static identity = "Article";
@@ -35,8 +35,6 @@
         document.getElementById("log").textContent +=
           `${label} — ${JSON.stringify(data)}\n`;
       };
-
-      connectWithModel(connector);
 
       init({
         models: [Article],

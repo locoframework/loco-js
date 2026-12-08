@@ -1,10 +1,11 @@
 import { jest } from "@jest/globals";
 import Loco from "loco";
-import { Models, connector } from "loco-js-model";
-import { connectWithModel, subscribe } from "index";
+import { Models as ModelLayer } from "loco-js-model";
+import { Models } from "models";
+import { subscribe } from "index";
 import processNotification from "wire/processNotification";
 
-class Article extends Models.Base {
+class Article extends ModelLayer.Base {
   static identity = "Article";
 }
 
@@ -13,7 +14,7 @@ Models.Article = Article;
 const loco = new Loco();
 loco.init({ cable: null });
 
-it("returns if imap is empty", () => {
+it("returns true for a registered model, even with no subscribers", () => {
   const result = processNotification({
     loco: { idempotency_key: "aea41272f11ea5c75db8ba589156771e" },
     type: "created",
@@ -21,42 +22,68 @@ it("returns if imap is empty", () => {
     obj_class: "Article",
     obj_id: 1,
   });
-  expect(result).toBe(false);
-});
-
-it("returns false if not connected with LocoJSModel", () => {
-  const idempotency_key = "4ea41272f11ea5c75db8ba5891567712";
-  subscribe({ to: Article, with: () => {} });
-  let result = processNotification({
-    loco: { idempotency_key: idempotency_key },
-    type: "created",
-    payload: { id: 1 },
-    obj_class: "Article",
-    obj_id: 1,
-  });
-  expect(result).toBe(false);
-});
-
-it("returns false on a dubled idempotency key if connected with LocoJSModel", () => {
-  connectWithModel(connector);
-  const idempotency_key = "4ea41272f11ea5c75db8ba5891567713";
-  subscribe({ to: Article, with: () => {} });
-  let result = processNotification({
-    loco: { idempotency_key: idempotency_key },
-    type: "created",
-    payload: { id: 1 },
-    obj_class: "Article",
-    obj_id: 1,
-  });
   expect(result).toBe(true);
-  result = processNotification({
-    loco: { idempotency_key: idempotency_key },
+});
+
+it("returns false on a doubled idempotency key", () => {
+  const notification = {
+    loco: { idempotency_key: "4ea41272f11ea5c75db8ba5891567713" },
     type: "created",
     payload: { id: 1 },
     obj_class: "Article",
     obj_id: 1,
+  };
+  expect(processNotification(notification)).toBe(true);
+  expect(processNotification(notification)).toBe(false);
+});
+
+describe("subscribers", () => {
+  const notify = (key, id) =>
+    processNotification({
+      loco: { idempotency_key: key },
+      type: "updated",
+      payload: { title: "Hi" },
+      obj_class: "Article",
+      obj_id: id,
+    });
+
+  it("calls the record's subscribers with the event, the class's with the identity too", () => {
+    const record = jest.fn();
+    const other = jest.fn();
+    const klass = jest.fn();
+    const stopRecord = subscribe({ to: new Article({ id: 5 }), with: record });
+    const stopOther = subscribe({ to: new Article({ id: 6 }), with: other });
+    const stopClass = subscribe({ to: Article, with: klass });
+
+    notify("subscribers-1", 5);
+
+    expect(record).toHaveBeenCalledWith("updated", { title: "Hi", id: 5 });
+    expect(other).not.toHaveBeenCalled();
+    expect(klass).toHaveBeenCalledWith("Article updated", {
+      title: "Hi",
+      id: 5,
+    });
+    stopRecord();
+    stopOther();
+    stopClass();
   });
-  expect(result).toBe(false);
+
+  it("stops calling a callback once unsubscribed", () => {
+    const fn = jest.fn();
+    const unsubscribe = subscribe({ to: new Article({ id: 5 }), with: fn });
+    unsubscribe();
+    notify("subscribers-2", 5);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("subscribes a callback to a target once", () => {
+    const fn = jest.fn();
+    const unsubscribe = subscribe({ to: Article, with: fn });
+    subscribe({ to: Article, with: fn })(); // a no-op: not the 1st subscription
+    notify("subscribers-3", 5);
+    expect(fn).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
 });
 
 it("returns false if idempotency key has been received already", () => {

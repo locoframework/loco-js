@@ -1,20 +1,27 @@
-import { init, connectWithModel } from "index";
-import { Models, connector } from "loco-js-model";
+import { init } from "index";
+import getModelForRemoteName from "getModelForRemoteName";
 
 class Article {
   static identity = "Article";
-  static foo = "bar";
+  static getRemoteName() {
+    return "Article";
+  }
 }
 
-describe("init", () => {
-  it("does not set models without calling connectWithModel first", () => {
-    init({ models: [Article] });
-    expect(Models.Article).toEqual(undefined);
-  });
+class Comment {
+  static identity = "Article.Comment";
+  static getRemoteName() {
+    return "Article::Comment";
+  }
+}
 
-  it("sets models if connectWithModel is called first", () => {
-    connectWithModel(connector);
+Article.Comment = Comment;
+
+describe("init", () => {
+  it("registers models so notifications find them, nested ones too", () => {
+    expect(getModelForRemoteName("Article")).toBe(undefined);
     init({ models: [Article] });
-    expect(Models.Article).toEqual(Article);
+    expect(getModelForRemoteName("Article")).toBe(Article);
+    expect(getModelForRemoteName("Article::Comment")).toBe(Comment);
   });
 });

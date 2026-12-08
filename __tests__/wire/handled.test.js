@@ -1,5 +1,4 @@
-import { connectWithModel, init } from "index";
-import { connector, Models } from "loco-js-model";
+import { init } from "index";
 import processNotification from "wire/processNotification";
 
 class WsClient {
@@ -41,6 +40,7 @@ const locoWith = (received) =>
   init({
     wsClient: new WsClient(),
     notificationCenter: (n) => received.push(n),
+    models: [Article],
   });
 
 // Mirrors what Wire#check does for each notification it polls.
@@ -51,11 +51,6 @@ const deliver = (loco, data) => {
     handled: wire.handled,
   });
 };
-
-beforeAll(() => {
-  connectWithModel(connector);
-  Models.Article = Article;
-});
 
 describe("#replaySince", () => {
   it("re-delivers record notifications newer than the snapshot", () => {

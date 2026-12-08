@@ -1,21 +1,15 @@
 import Loco from "./loco.js";
-import { setDeps, Models } from "./deps.js";
+import { Models } from "./models.js";
+import { subscribe } from "./subscriptions.js";
 
 const init = (opts) => {
   const models = Array.isArray(opts.models)
     ? Object.fromEntries(opts.models.map((m) => [m.identity, m]))
     : (opts.models ?? {});
-  if (Models !== null) Object.assign(Models, models);
+  Object.assign(Models, models);
   const loco = new Loco(models);
   loco.init(opts);
   return loco;
 };
 
-let subscribe = () => {};
-
-const connectWithModel = (connector) => {
-  setDeps(connector);
-  subscribe = connector.IdentityMap.subscribe;
-};
-
-export { init, subscribe, connectWithModel };
+export { init, subscribe };

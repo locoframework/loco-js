@@ -183,7 +183,7 @@ If you want to have two models with the same name or maybe you want to reflect a
 ```javascript
 // models/Coupon/Unit.js
 
-import { Models } from "loco-js";
+import { Models } from "loco-js-model";
 
 class Unit extends Models.Base {
   static identity = "Coupon.Unit";
@@ -286,8 +286,6 @@ On the front-end side:
 The example above shows subscribing to all instances of the given class by passing a model class name (`Room`). It may be useful, for example, if you want to be notified when an object is created on the server-side. The front-end equivalent (Loco-JS-Model) does not exist yet, so you have to subscribe to the whole model class.
 
 A function that receives notifications (`receivedMessage` in this case) gets the first argument in the form of `"${model class name} ${notification name}"` if you subscribe to the whole class of objects. This function receives the first argument in the form of only the `"${notification name}"` if you subscribe to a model instance.
-
-It is possible to subscribe to more than one object by passing an array `subscribe({ to: [Room, User, comment1, post2], with: customFunc })`
 
 From the internal point of view, the `subscribe` function cares about an instance class name and its **ID**. So it does not have to be a "real" model instance, you can pass a shallow object like `subscribe({ to: new User({ id: data.id }), with: receivedMessage })` if you want to subscribe to the instance of User with a given ID.
 
@@ -507,6 +505,9 @@ $ npm run test
 * one wire format for every notification, over WebSocket and polling: `{ loco: { idempotency_key, synced_at }, type, payload, obj_class, obj_id }`; the polling response is `{ notifications, synced_at }`; `notificationCenter` always receives `{ type, payload }` — loco-rails requires every message to be named (requires loco-rails >= 7.0)
 * [fix] `getLine().connect()` after `disconnect()` reuses the Action Cable subscription instead of adding another, which delivered every message once per reconnect
 * [fix] `getWire().connect()` stops the polling timer it replaces
+* **Breaking:** `connectWithModel` removed. `init({ models })` is all a model needs to receive notifications,
+  and `subscribe` keeps its own registry (loco-js-model >= 3.0 no longer has one).
+  A model only has to answer `getIdentity()` and `getRemoteName()`, so any model layer works
 
 ### 6.0  _(2022-02-03)_
 
